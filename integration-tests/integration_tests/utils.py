@@ -45,12 +45,14 @@ def dustmaps_values(map_path, sample: list[tuple[float, float]]) -> np.ndarray:
         return HEALPixQuery(values, False, "galactic")(sky)
 
 
-def api_values(server_url: str, sample: list[tuple[float, float]]) -> list[float]:
+def api_values(
+    server_url: str, sample: list[tuple[float, float]], endpoint: str = "csfd"
+) -> list[float]:
     def query(item: tuple[float, float]) -> float:
         ra, dec = item
         params = urlencode({"ra": ra, "dec": dec})
         with urlopen(
-            f"{server_url.rstrip('/')}/api/v1/csfd?{params}", timeout=10
+            f"{server_url.rstrip('/')}/api/v1/{endpoint}?{params}", timeout=10
         ) as response:
             return json.load(response)["ebv"]
 

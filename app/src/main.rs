@@ -13,7 +13,9 @@ mod app;
 mod bayestar;
 mod csfd;
 pub mod geometry;
+mod npy;
 mod selection;
+mod sfd;
 
 const DEFAULT_LISTEN_ADDR: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 80);
 
@@ -32,6 +34,9 @@ fn load_maps(maps: &[MapName], data_dir: &Path) -> Result<AppState, Box<dyn Erro
         match map {
             MapName::Csfd => {
                 state.csfd = Some(csfd::CsfdMap::open(data_dir.join(csfd::CSFD_FILE))?);
+            }
+            MapName::Sfd => {
+                state.sfd = Some(sfd::SfdMap::open(data_dir.join(sfd::SFD_FILE))?);
             }
             MapName::Bayestar2019 => {
                 state.bayestar = Some(bayestar::BayestarMap::open(

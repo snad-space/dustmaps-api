@@ -21,5 +21,6 @@ done
 
 DUSTMAPS_API_URL=http://127.0.0.1:8080 \
 CSFD_FITS=/data/raw/csfd_ebv.fits \
+SFD_DIR=/data/raw \
 BAYESTAR_H5=/data/raw/bayestar2019-bestfit.h5 \
 uv run --no-sync pytest -q tests

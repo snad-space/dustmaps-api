@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import astropy.units as u
 import h5py
@@ -12,6 +11,8 @@ import numpy as np
 from astropy.coordinates import Latitude, Longitude
 from cdshealpix.nested import healpix_to_lonlat, lonlat_to_healpix
 from dustmaps.fetch_utils import download_and_verify
+
+from .npy import valid_array
 
 BAYESTAR_URL = "https://sai.snad.space/tmp/viewer-files/bayestar2019-bestfit.h5"
 BAYESTAR_MD5 = "4dd35460f1da9bb4f4e535f25eb0c530"
@@ -22,19 +23,6 @@ BAYESTAR_LOOKUP_NAME = "bayestar_lookup.npy"
 BAYESTAR_BESTFIT_NAME = "bayestar_bestfit.npy"
 BAYESTAR_MISSING = np.uint32(0xFFFFFFFF)
 DM_BIN_EDGES = np.arange(4.0, 19.0, 0.125, dtype=np.float64)
-
-
-def _valid_array(path: Path, shape: tuple[int, ...], dtype: np.dtype[Any]) -> bool:
-    try:
-        array = np.load(path, mmap_mode="r", allow_pickle=False)
-        return (
-            array.shape == shape
-            and array.dtype == dtype
-            and array.flags.c_contiguous
-            and array.offset + array.nbytes == path.stat().st_size
-        )
-    except (OSError, ValueError, EOFError):
-        return False
 
 
 def _download_source(raw_dir: Path) -> Path:
@@ -163,10 +151,10 @@ def build(out_dir: Path) -> tuple[Path, Path]:
     lookup_path = out_dir / BAYESTAR_LOOKUP_NAME
     expected_shape = (best_fit.shape[0], BAYESTAR_N_DIST)
 
-    if not _valid_array(bestfit_path, expected_shape, np.dtype(np.float32)):
+    if not valid_array(bestfit_path, expected_shape, np.dtype(np.float32)):
         out_dir.mkdir(parents=True, exist_ok=True)
         np.save(bestfit_path, best_fit, allow_pickle=False)
-    if not _valid_array(lookup_path, (BAYESTAR_NPIX,), np.dtype(np.uint32)):
+    if not valid_array(lookup_path, (BAYESTAR_NPIX,), np.dtype(np.uint32)):
         out_dir.mkdir(parents=True, exist_ok=True)
         lookup = _build_lookup(pixel_info)
         np.save(lookup_path, lookup, allow_pickle=False)

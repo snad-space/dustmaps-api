@@ -8,7 +8,9 @@ import numpy as np
 from astropy.io import fits
 from dustmaps.fetch_utils import download_and_verify
 
-CSFD_URL = "https://zenodo.org/records/8207175/files/csfd_ebv.fits?download=1"
+from .npy import valid_array
+
+CSFD_URL = "https://sai.snad.space/tmp/viewer-files/csfd_ebv.fits"
 CSFD_MD5 = "31cd2eec51bcb5f106af84a610ced53c"
 CSFD_NSIDE = 2048
 CSFD_NPIX = 12 * CSFD_NSIDE**2
@@ -16,15 +18,7 @@ OUTPUT_NAME = "csfd_ebv.npy"
 
 
 def _valid_output(path: Path) -> bool:
-    try:
-        array = np.load(path, mmap_mode="r", allow_pickle=False)
-        return (
-            array.shape == (CSFD_NPIX,)
-            and array.dtype == np.dtype(np.float32)
-            and array.offset + array.nbytes == path.stat().st_size
-        )
-    except (OSError, ValueError, EOFError):
-        return False
+    return valid_array(path, (CSFD_NPIX,), np.dtype(np.float32))
 
 
 def _download_source(raw_dir: Path) -> Path:
