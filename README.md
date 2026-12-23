@@ -9,7 +9,6 @@ reference Python `dustmaps` package.
 ## Layout
 
 - `app/`: the Rust/axum server. Mmaps the prebuilt `.npy` maps and serves the
-- ve
   endpoints.
 - `data-prep/`: a `uv`-run Python package that downloads the raw CSFD and
   Bayestar19 releases and converts them to the flat `.npy` layout the server
