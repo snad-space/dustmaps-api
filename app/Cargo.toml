@@ -5,10 +5,10 @@ edition = "2024"
 
 [dependencies]
 axum = "0.8"
-cdshealpix = "0.9.1"
+cdshealpix = "0.10"
 memmap2 = "0.9"
 ndarray = "0.17"
-ndarray-npy = "0.10"
+ndarray-npy = "0.11"
 serde = { version = "1", features = ["derive"] }
 strum = { version = "0.28", features = ["derive"] }
 thiserror = "2"
