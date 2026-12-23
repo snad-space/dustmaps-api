@@ -51,7 +51,8 @@ async fn main() {
     let data_dir = env::var_os("DUSTMAPS_DATA_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/data"));
-    let maps = selection::select(&data_dir).unwrap_or_else(|error| {
+    let maps = env::var_os("DUSTMAPS_MAPS").unwrap_or_default();
+    let maps = selection::select(&maps.to_string_lossy(), &data_dir).unwrap_or_else(|error| {
         eprintln!("failed to select maps: {error}");
         std::process::exit(1);
     });
