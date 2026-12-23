@@ -24,9 +24,11 @@ $ docker compose up --build
 ```
 
 Builds the maps, compiles the server, and serves on port 80 (see
-`docker-compose.yml` / `Dockerfile`). There is no configuration beyond
-`RUST_LOG`; data path and listen address are fixed for this single
-deployment.
+`docker-compose.yml` / `Dockerfile`). The server serves the maps
+found on disk; set the `DUSTMAPS_MAPS` Docker build argument to select the maps
+to build into the image, e.g. `csfd,bayestar2019`. There is no other
+configuration beyond `RUST_LOG`; data path and listen address are fixed for
+this single deployment.
 
 For local dev, `docker compose -f docker-compose-dev.yml up --build` serves
 on `localhost:8080`.

@@ -17,9 +17,9 @@ const INDEX_HTML: &str = include_str!("assets/index.html");
 const HELP_HTML: &str = include_str!("assets/help.html");
 
 #[derive(Clone, Default)]
-struct AppState {
-    csfd: Option<Arc<CsfdMap>>,
-    bayestar: Option<Arc<BayestarMap>>,
+pub struct AppState {
+    pub csfd: Option<Arc<CsfdMap>>,
+    pub bayestar: Option<Arc<BayestarMap>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -40,14 +40,8 @@ pub fn router_with_csfd(csfd: Arc<CsfdMap>) -> Router {
     })
 }
 
-pub fn router_with_maps(csfd: Arc<CsfdMap>, bayestar: Arc<BayestarMap>) -> Router {
-    router_with_state(AppState {
-        csfd: Some(csfd),
-        bayestar: Some(bayestar),
-    })
-}
-
-fn router_with_state(state: AppState) -> Router {
+/// Build the router; endpoints of maps that are `None` answer with HTTP 503.
+pub fn router_with_state(state: AppState) -> Router {
     Router::new()
         .route("/", get(index))
         .route("/help", get(help))

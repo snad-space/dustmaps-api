@@ -13,6 +13,8 @@ use thiserror::Error;
 
 use crate::geometry::ang2pix_nested;
 
+pub const BAYESTAR_LOOKUP_FILE: &str = "bayestar_lookup.npy";
+pub const BAYESTAR_BESTFIT_FILE: &str = "bayestar_bestfit.npy";
 pub const BAYESTAR_NSIDE: u32 = 1024;
 pub const BAYESTAR_NPIX: usize = 12 * (BAYESTAR_NSIDE as usize).pow(2);
 pub const BAYESTAR_N_DIST: usize = 120;

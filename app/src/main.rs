@@ -1,15 +1,19 @@
 use std::{
     env,
+    error::Error,
     net::{IpAddr, Ipv4Addr, SocketAddr},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
+use app::AppState;
+use selection::MapName;
 use tracing_subscriber::{EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt};
 
 mod app;
 mod bayestar;
 mod csfd;
 pub mod geometry;
+mod selection;
 
 const DEFAULT_LISTEN_ADDR: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 80);
 
@@ -22,6 +26,24 @@ fn init_tracing() {
         .init();
 }
 
+fn load_maps(maps: &[MapName], data_dir: &Path) -> Result<AppState, Box<dyn Error>> {
+    let mut state = AppState::default();
+    for map in maps {
+        match map {
+            MapName::Csfd => {
+                state.csfd = Some(csfd::CsfdMap::open(data_dir.join(csfd::CSFD_FILE))?);
+            }
+            MapName::Bayestar2019 => {
+                state.bayestar = Some(bayestar::BayestarMap::open(
+                    data_dir.join(bayestar::BAYESTAR_LOOKUP_FILE),
+                    data_dir.join(bayestar::BAYESTAR_BESTFIT_FILE),
+                )?);
+            }
+        }
+    }
+    Ok(state)
+}
+
 #[tokio::main]
 async fn main() {
     init_tracing();
@@ -29,17 +51,12 @@ async fn main() {
     let data_dir = env::var_os("DUSTMAPS_DATA_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/data"));
-    let csfd_path = data_dir.join("csfd_ebv.npy");
-    let csfd = csfd::CsfdMap::open(&csfd_path).unwrap_or_else(|error| {
-        eprintln!("failed to load CSFD map: {error}");
+    let maps = selection::select(&data_dir).unwrap_or_else(|error| {
+        eprintln!("failed to select maps: {error}");
         std::process::exit(1);
     });
-    let bayestar = bayestar::BayestarMap::open(
-        data_dir.join("bayestar_lookup.npy"),
-        data_dir.join("bayestar_bestfit.npy"),
-    )
-    .unwrap_or_else(|error| {
-        eprintln!("failed to load Bayestar map: {error}");
+    let state = load_maps(&maps, &data_dir).unwrap_or_else(|error| {
+        eprintln!("failed to load maps: {error}");
         std::process::exit(1);
     });
 
@@ -58,9 +75,9 @@ async fn main() {
             eprintln!("failed to bind {listen_addr}: {error}");
             std::process::exit(1);
         });
-    tracing::info!(address = %listen_addr, "dustmaps API listening");
+    tracing::info!(address = %listen_addr, ?maps, "dustmaps API listening");
 
-    axum::serve(listener, app::router_with_maps(csfd, bayestar))
+    axum::serve(listener, app::router_with_state(state))
         .with_graceful_shutdown(shutdown_signal())
         .await
         .expect("server failed");
