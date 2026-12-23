@@ -12,6 +12,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::bayestar::BayestarMap;
 use crate::csfd::CsfdMap;
+use crate::sfd::SfdMap;
 
 const INDEX_HTML: &str = include_str!("assets/index.html");
 const HELP_HTML: &str = include_str!("assets/help.html");
@@ -19,6 +20,7 @@ const HELP_HTML: &str = include_str!("assets/help.html");
 #[derive(Clone, Default)]
 pub struct AppState {
     pub csfd: Option<Arc<CsfdMap>>,
+    pub sfd: Option<Arc<SfdMap>>,
     pub bayestar: Option<Arc<BayestarMap>>,
 }
 
@@ -36,7 +38,7 @@ pub fn router() -> Router {
 pub fn router_with_csfd(csfd: Arc<CsfdMap>) -> Router {
     router_with_state(AppState {
         csfd: Some(csfd),
-        bayestar: None,
+        ..AppState::default()
     })
 }
 
@@ -47,6 +49,7 @@ pub fn router_with_state(state: AppState) -> Router {
         .route("/help", get(help))
         .route("/api/v1/health", get(health))
         .route("/api/v1/csfd", get(csfd))
+        .route("/api/v1/sfd", get(sfd))
         .route("/api/v1/bayestar2019", get(bayestar2019))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
@@ -65,7 +68,7 @@ async fn health(State(_state): State<AppState>) -> (StatusCode, Json<HealthRespo
 }
 
 #[derive(Debug, Deserialize)]
-struct CsfdQuery {
+struct PositionQuery {
     ra: f64,
     dec: f64,
 }
@@ -98,36 +101,52 @@ fn validate_coordinates(ra: f64, dec: f64) -> Result<(), (StatusCode, Json<Error
 
 async fn csfd(
     State(state): State<AppState>,
-    Query(query): Query<CsfdQuery>,
+    Query(query): Query<PositionQuery>,
 ) -> Result<Json<EbvResponse>, (StatusCode, Json<ErrorResponse>)> {
-    validate_coordinates(query.ra, query.dec)?;
-    let Some(map) = state.csfd else {
+    query_2d("CSFD", state.csfd, query, |map, ra, dec| map.query(ra, dec)).await
+}
+
+async fn sfd(
+    State(state): State<AppState>,
+    Query(query): Query<PositionQuery>,
+) -> Result<Json<EbvResponse>, (StatusCode, Json<ErrorResponse>)> {
+    query_2d("SFD", state.sfd, query, |map, ra, dec| map.query(ra, dec)).await
+}
+
+/// Validate a position and look it up in a 2D map on the blocking pool.
+async fn query_2d<M, E>(
+    name: &str,
+    map: Option<Arc<M>>,
+    PositionQuery { ra, dec }: PositionQuery,
+    lookup: fn(&M, f64, f64) -> Result<f32, E>,
+) -> Result<Json<EbvResponse>, (StatusCode, Json<ErrorResponse>)>
+where
+    M: Send + Sync + 'static,
+    E: std::error::Error + Send + 'static,
+{
+    validate_coordinates(ra, dec)?;
+    let Some(map) = map else {
         return Err((
             StatusCode::SERVICE_UNAVAILABLE,
             Json(ErrorResponse {
-                error: "CSFD map is not configured".into(),
+                error: format!("{name} map is not configured"),
             }),
         ));
     };
-    let result = tokio::task::spawn_blocking(move || map.query(query.ra, query.dec))
+    let ebv = tokio::task::spawn_blocking(move || lookup(&map, ra, dec))
         .await
-        .map_err(|error| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(ErrorResponse {
-                    error: error.to_string(),
-                }),
-            )
-        })?
-        .map_err(|error| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(ErrorResponse {
-                    error: error.to_string(),
-                }),
-            )
-        })?;
-    Ok(Json(EbvResponse { ebv: Some(result) }))
+        .map_err(internal_error)?
+        .map_err(internal_error)?;
+    Ok(Json(EbvResponse { ebv: Some(ebv) }))
+}
+
+fn internal_error(error: impl std::error::Error) -> (StatusCode, Json<ErrorResponse>) {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(ErrorResponse {
+            error: error.to_string(),
+        }),
+    )
 }
 
 async fn bayestar2019(
@@ -269,6 +288,36 @@ mod tests {
             .oneshot(
                 axum::http::Request::builder()
                     .uri("/api/v1/csfd?ra=0&dec=0")
+                    .body(Body::empty())
+                    .expect("valid request"),
+            )
+            .await
+            .expect("request succeeds");
+
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    #[tokio::test]
+    async fn sfd_rejects_invalid_declination() {
+        let response = router()
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/v1/sfd?ra=0&dec=91")
+                    .body(Body::empty())
+                    .expect("valid request"),
+            )
+            .await
+            .expect("request succeeds");
+
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn sfd_reports_unconfigured_map() {
+        let response = router()
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/v1/sfd?ra=0&dec=0")
                     .body(Body::empty())
                     .expect("valid request"),
             )

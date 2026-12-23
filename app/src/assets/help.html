@@ -93,7 +93,7 @@
 </head>
 <body>
   <h1>SNAD dustmaps API v1</h1>
-  <p class="lede">Two single-coordinate endpoints. All responses are JSON.
+  <p class="lede">Three single-coordinate endpoints. All responses are JSON.
   Coordinates are ICRS degrees; distance is parsecs. Values match the reference
   Python <a href="https://dustmaps.readthedocs.io">dustmaps</a> package to within
   1e-6 relative tolerance.</p>
@@ -113,6 +113,27 @@
     <div class="row">
       <div><label for="csfd-ra">ra (deg)</label><input type="text" id="csfd-ra" class="ra" value="83.6331"></div>
       <div><label for="csfd-dec">dec (deg)</label><input type="text" id="csfd-dec" class="dec" value="22.0145"></div>
+    </div>
+    <button class="run">Try it</button>
+    <div class="result" hidden></div>
+  </div>
+
+  <h2>GET /api/v1/sfd</h2>
+  <p>2D E(B&minus;V) from the SFD map (Schlegel, Finkbeiner &amp; Davis 1998), bilinear
+  interpolation. Values are on the original SFD scale, without the 0.86 recalibration
+  of Schlafly &amp; Finkbeiner (2011).</p>
+  <table>
+    <tr><th>param</th><th>type</th><th>description</th></tr>
+    <tr><td><code>ra</code></td><td>float, deg</td><td>Right ascension, ICRS</td></tr>
+    <tr><td><code>dec</code></td><td>float, deg</td><td>Declination, ICRS, in [&minus;90, 90]</td></tr>
+  </table>
+  <pre>$ curl 'https://dustmaps.snad.space/api/v1/sfd?ra=83.6331&amp;dec=22.0145'
+{"ebv":1.804147}</pre>
+
+  <div class="try" data-endpoint="/api/v1/sfd">
+    <div class="row">
+      <div><label for="sfd-ra">ra (deg)</label><input type="text" id="sfd-ra" class="ra" value="83.6331"></div>
+      <div><label for="sfd-dec">dec (deg)</label><input type="text" id="sfd-dec" class="dec" value="22.0145"></div>
     </div>
     <button class="run">Try it</button>
     <div class="result" hidden></div>
@@ -157,7 +178,7 @@ $ curl 'https://dustmaps.snad.space/api/v1/bayestar2019?ra=0&amp;dec=-80&amp;dis
   <pre>{"error":"CSFD map is not configured"}</pre>
 
   <footer>
-    Maps: CSFD (Chiang 2023); Bayestar19 (Green et al. 2019), accessed via
+    Maps: CSFD (Chiang 2023); SFD (Schlegel et al. 1998); Bayestar19 (Green et al. 2019), accessed via
     <a href="https://dustmaps.readthedocs.io">dustmaps</a> (Green 2018).
     Source on <a href="https://github.com/snad-space/dustmaps-api">GitHub</a>.
   </footer>

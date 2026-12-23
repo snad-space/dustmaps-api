@@ -1,5 +1,7 @@
 import numpy as np
-from data_prep import bayestar, csfd
+import pytest
+from astropy.io import fits
+from data_prep import bayestar, csfd, sfd
 
 
 def test_valid_output_checks_shape_dtype_and_truncation(tmp_path, monkeypatch):
@@ -60,3 +62,28 @@ def test_read_bayestar_rejects_wrong_distance_grid(tmp_path):
         assert "DM_bin_edges" in str(error)
     else:
         raise AssertionError("wrong DM grid must be rejected")
+
+
+def test_sfd_build_stacks_north_then_south(tmp_path, monkeypatch):
+    monkeypatch.setattr(sfd, "SFD_SIZE", 2)
+    sources = []
+    for index, (name, _) in enumerate(sfd.SFD_SOURCES):
+        source = tmp_path / name
+        fits.PrimaryHDU(np.full((2, 2), index, dtype=">f4")).writeto(source)
+        sources.append(source)
+    monkeypatch.setattr(sfd, "_download_sources", lambda raw_dir: sources)
+
+    destination = sfd.build(tmp_path)
+
+    assert sfd._valid_output(destination)
+    values = np.load(destination)
+    assert np.all(values[0] == 0)
+    assert np.all(values[1] == 1)
+
+
+def test_sfd_read_rejects_wrong_shape(tmp_path):
+    source = tmp_path / "bad.fits"
+    fits.PrimaryHDU(np.zeros((2, 2), dtype=">f4")).writeto(source)
+
+    with pytest.raises(RuntimeError, match="SFD image"):
+        sfd._read(source)

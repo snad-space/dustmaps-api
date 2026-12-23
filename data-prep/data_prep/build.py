@@ -5,11 +5,12 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from . import bayestar, csfd
+from . import bayestar, csfd, sfd
 
 # Named as in the server's DUSTMAPS_MAPS variable.
 BUILDERS = {
     "csfd": csfd.build,
+    "sfd": sfd.build,
     "bayestar2019": bayestar.build,
 }
 

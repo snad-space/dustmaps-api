@@ -7,12 +7,14 @@ use thiserror::Error;
 
 use crate::bayestar::{BAYESTAR_BESTFIT_FILE, BAYESTAR_LOOKUP_FILE};
 use crate::csfd::CSFD_FILE;
+use crate::sfd::SFD_FILE;
 
 /// A map, named after its API endpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, VariantArray, VariantNames)]
 #[strum(serialize_all = "lowercase")]
 pub enum MapName {
     Csfd,
+    Sfd,
     Bayestar2019,
 }
 
@@ -20,6 +22,7 @@ impl MapName {
     fn files(self) -> &'static [&'static str] {
         match self {
             Self::Csfd => &[CSFD_FILE],
+            Self::Sfd => &[SFD_FILE],
             Self::Bayestar2019 => &[BAYESTAR_LOOKUP_FILE, BAYESTAR_BESTFIT_FILE],
         }
     }
@@ -100,7 +103,7 @@ mod tests {
         for value in ["nope", "csfd,nope", "csfd,", ",", "CSFD"] {
             let error = select(value, Path::new("unused")).expect_err("must fail");
             assert!(matches!(&error, SelectionError::Unknown(_)), "{value:?}");
-            assert!(error.to_string().contains("csfd, bayestar2019"));
+            assert!(error.to_string().contains("csfd, sfd, bayestar2019"));
         }
     }
 }

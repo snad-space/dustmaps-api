@@ -10,8 +10,8 @@ reference Python `dustmaps` package.
 
 - `app/`: the Rust/axum server. Mmaps the prebuilt `.npy` maps and serves the
   endpoints.
-- `data-prep/`: a `uv`-run Python package that downloads the raw CSFD and
-  Bayestar19 releases and converts them to the flat `.npy` layout the server
+- `data-prep/`: a `uv`-run Python package that downloads the raw CSFD, SFD
+  and Bayestar19 releases and converts them to the flat `.npy` layout the server
   reads. Not a runtime dependency of the server.
 - `integration-tests/`: golden tests that compare the running server's
   answers against the reference Python `dustmaps` package.
@@ -45,8 +45,9 @@ $ docker build --target golden-tests -t dustmaps-api:golden-tests . \
 ## Attribution
 
 - CSFD: Chiang (2023).
+- SFD: Schlegel, Finkbeiner & Davis (1998).
 - Bayestar19: Green et al. (2019).
-- Both accessed during data prep via the [`dustmaps`](https://dustmaps.readthedocs.io)
+- All accessed during data prep via the [`dustmaps`](https://dustmaps.readthedocs.io)
   package (Green 2018).
 
 ## License
