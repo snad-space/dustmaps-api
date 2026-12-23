@@ -1,7 +1,10 @@
 services:
   dustmaps-app:
     image: ghcr.io/snad-space/dustmaps-api:latest
-    build: .
+    build:
+      context: .
+      args:
+        DUSTMAPS_MAPS: ${DUSTMAPS_MAPS:-}
     environment:
       VIRTUAL_HOST: dustmaps.snad.space
       HTTPS_METHOD: noredirect

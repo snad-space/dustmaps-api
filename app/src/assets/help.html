@@ -145,13 +145,16 @@ $ curl 'https://dustmaps.snad.space/api/v1/bayestar2019?ra=0&amp;dec=-80&amp;dis
   </div>
 
   <h2>GET /api/v1/health</h2>
-  <p>Liveness probe. Returns <code>{"status":"ok"}</code> once both maps are mapped and
+  <p>Liveness probe. Returns <code>{"status":"ok"}</code> once all served maps are mapped and
   shape-validated; used by the container <code>HEALTHCHECK</code>.</p>
 
   <h3>Errors</h3>
   <p>Bad input (non-finite <code>ra</code>/<code>dec</code>, <code>|dec| &gt; 90</code>, or
   non-positive <code>distance</code>) &rarr; <code>400</code> with a JSON body:</p>
   <pre>{"error":"ra and dec must be finite, with -90 &lt;= dec &lt;= 90"}</pre>
+
+  <p>A map this deployment does not serve &rarr; <code>503</code>:</p>
+  <pre>{"error":"CSFD map is not configured"}</pre>
 
   <footer>
     Maps: CSFD (Chiang 2023); Bayestar19 (Green et al. 2019), accessed via

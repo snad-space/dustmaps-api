@@ -13,6 +13,7 @@ use thiserror::Error;
 
 use crate::geometry::ang2pix_ring;
 
+pub const CSFD_FILE: &str = "csfd_ebv.npy";
 pub const CSFD_NSIDE: u32 = 2048;
 pub const CSFD_NPIX: usize = 12 * (CSFD_NSIDE as usize).pow(2);
 

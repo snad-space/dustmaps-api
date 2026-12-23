@@ -6,7 +6,9 @@ WORKDIR /build/data-prep
 COPY data-prep/pyproject.toml data-prep/uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY data-prep/data_prep ./data_prep
-RUN uv run --no-sync python -m data_prep.build --out /data
+# Comma-separated maps to include in the image, every map if empty.
+ARG DUSTMAPS_MAPS=""
+RUN uv run --no-sync python -m data_prep.build --out /data --maps "$DUSTMAPS_MAPS"
 
 # Compile without adding a Rust toolchain to the runtime image.
 FROM rust:trixie AS build
@@ -38,7 +40,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --create-home dustmaps
 COPY --from=build /build/app/target/release/dustmaps-api /usr/local/bin/dustmaps-api
-COPY --from=prep /data /data
+COPY --from=prep /data/*.npy /data/
 USER dustmaps
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
